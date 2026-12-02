@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Teacher Dashboard V4.13.3</title><meta name="theme-color" content="#2d3b59">
+<title>Teacher Dashboard V4.13.4</title><meta name="theme-color" content="#2d3b59">
 <script src="https://accounts.google.com/gsi/client"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -977,7 +977,8 @@ provider.setCustomParameters({prompt:"select_account"});
 
 const $=s=>document.querySelector(s);
 const uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2);
-const APP_VERSION="4.13.3";
+const APP_VERSION="4.13.4";
+// V4.13.4: student calendar print keeps grid lines on gray weekend and empty cells (separate borders; 1px sheet padding so overflow:hidden cannot clip the last row).
 // V4.13.3: Settings switches for add-on modules (hide nav, pages, and in-page surfaces; saved data is kept).
 // V4.13.2: catch up lindsay-profile-split with main (trip forms, I.C.E. contacts, audit log, lesson-plan views).
 // V4.13.1: multiple I.C.E. contacts per student; contacts print on separate lines at a readable size.
@@ -2482,10 +2483,10 @@ function studentCalendarHTML(month,rowIds,teacher){
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(names.join(", "))}</title><style>
   @page{size:landscape;margin:.35in}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#1c1c1c;font-family:'Quicksand','Nunito','Varela Round','Comfortaa','Century Gothic','Avenir Next',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar{padding:10px;background:#eef2f7;display:flex;gap:10px;align-items:center;font:14px system-ui}.bar button{font:inherit;padding:6px 14px}
-  .sheet{width:10.3in;height:7.6in;margin:12px auto;display:flex;flex-direction:column;background:#fff}
+  .sheet{width:10.3in;height:7.6in;margin:12px auto;display:flex;flex-direction:column;background:#fff;padding:1px}
   h1{font-weight:700;letter-spacing:.01em;text-align:center;margin:0;font-size:24pt}.sub{text-align:center;font-size:11.5pt;font-weight:700;margin:2px 0 10px}
-  table{width:100%;flex:1;border-collapse:collapse;table-layout:fixed}th{background:#f6c89a;color:#1c1c1c;font-weight:600;font-size:13pt;padding:6px 4px;border:1px solid #3a3a3a}
-  td{border:1px solid #3a3a3a;vertical-align:top;padding:0}td>.body{overflow:hidden}td{position:relative}.body.lessons{display:flex;flex-direction:column;justify-content:safe center;position:absolute;left:0;right:0;bottom:0;box-sizing:border-box}td.wk,td.out{background:#efefef}
+  table{width:100%;flex:1;border-collapse:separate;border-spacing:0;table-layout:fixed;border-top:1px solid #3a3a3a;border-left:1px solid #3a3a3a}th{background:#f6c89a;color:#1c1c1c;font-weight:600;font-size:13pt;padding:6px 4px;border:0;border-right:1px solid #3a3a3a;border-bottom:1px solid #3a3a3a;background-clip:padding-box}
+  td{border:0;border-right:1px solid #3a3a3a;border-bottom:1px solid #3a3a3a;background-clip:padding-box;vertical-align:top;padding:0}td>.body{overflow:hidden}td{position:relative}.body.lessons{display:flex;flex-direction:column;justify-content:safe center;position:absolute;left:0;right:0;bottom:0;box-sizing:border-box}td.wk,td.out{background:#efefef}
   .dn{font-size:9.5pt;padding:3px 5px;font-weight:500}.dn b{font-weight:700}.body{padding:0 5px 3px;text-align:center;font-size:10pt;line-height:1.2;font-weight:500}.ent+.ent{margin-top:4px}.ent.evt{font-style:italic;color:#1c1c1c}
   .ns{font-size:14pt;line-height:1.1;font-weight:700;margin-top:6px}.nsl{font-size:11pt;font-weight:700}
   .legend{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:center;font-size:8.5pt;margin-top:5px;line-height:1.25}
