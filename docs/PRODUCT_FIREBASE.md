@@ -41,3 +41,11 @@
 Then (bot): paste the values into `FIREBASE_PROJECTS.product` in `index.html` and `sign.html`, set the project ID in
 `firebase-product/.firebaserc`, re-run the emulator tests, and publish the product copy to the product's Hosting address
 (`<project-id>.web.app`), which Lindsay approves before it goes live.
+
+## Deploying the rules and the product copy from the command line (optional; the console paste in step 4 does the same job)
+- Needs the Firebase CLI logged in to the Google account that owns the product project: \`firebase login --no-localhost\`
+  prints a link, the owner signs in there and pastes the code back. Nothing is stored in this repo.
+- Rules only: \`cd firebase-product && firebase deploy --only firestore:rules --project <product-project-id>\`.
+- The Google sign-in domains \`<project-id>.web.app\` and \`<project-id>.firebaseapp.com\` are authorized automatically. Add
+  \`tri8602-del.github.io\` under Authentication → Settings → Authorized domains only if the product copy is ever served from
+  there; today the GitHub Pages address always uses Lindsay's project (see \`TD_BUILD\`), so it is harmless but not required.
