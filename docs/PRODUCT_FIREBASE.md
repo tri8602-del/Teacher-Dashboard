@@ -24,7 +24,7 @@
   which a parent can sign once (same design as `rules/calcAcks.rules`).
 - Everything else is denied.
 - Tests: `firebase-product/test/rules.test.mjs` (38 checks, Firestore emulator, project `demo-tdp`, port 8285).
-  Run: `cd firebase-product && firebase emulators:start --project demo-tdp` then `cd test && npm i && npm test`.
+  Run (needs Java 21+ and firebase-tools): `cd firebase-product && firebase emulators:start --only auth,firestore --project demo-tdp` then `cd test && npm i && npm test`.
 - **Do not deploy these rules to Lindsay's project.** Her rules stay as they are.
 
 ## What Lindsay needs to do (needs her Google sign-in)
@@ -43,9 +43,9 @@ Then (bot): paste the values into `FIREBASE_PROJECTS.product` in `index.html` an
 (`<project-id>.web.app`), which Lindsay approves before it goes live.
 
 ## Deploying the rules and the product copy from the command line (optional; the console paste in step 4 does the same job)
-- Needs the Firebase CLI logged in to the Google account that owns the product project: \`firebase login --no-localhost\`
+- Needs the Firebase CLI logged in to the Google account that owns the product project: `firebase login --no-localhost`
   prints a link, the owner signs in there and pastes the code back. Nothing is stored in this repo.
-- Rules only: \`cd firebase-product && firebase deploy --only firestore:rules --project <product-project-id>\`.
-- The Google sign-in domains \`<project-id>.web.app\` and \`<project-id>.firebaseapp.com\` are authorized automatically. Add
-  \`tri8602-del.github.io\` under Authentication → Settings → Authorized domains only if the product copy is ever served from
-  there; today the GitHub Pages address always uses Lindsay's project (see \`TD_BUILD\`), so it is harmless but not required.
+- Rules only: `cd firebase-product && firebase deploy --only firestore:rules --project <product-project-id>`.
+- The Google sign-in domains `<project-id>.web.app` and `<project-id>.firebaseapp.com` are authorized automatically. Add
+  `tri8602-del.github.io` under Authentication → Settings → Authorized domains only if the product copy is ever served from
+  there; today the GitHub Pages address always uses Lindsay's project (see `TD_BUILD`), so it is harmless but not required.
