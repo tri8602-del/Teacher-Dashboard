@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Teacher Dashboard V4.13.4</title><meta name="theme-color" content="#2d3b59">
+<title>Teacher Dashboard V4.15.0</title><meta name="theme-color" content="#2d3b59">
 <script src="https://accounts.google.com/gsi/client"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -762,6 +762,7 @@ main:has(.lessonPlanCard){overflow:visible!important;}
 .wzField{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;margin:10px 0}.wzField input,.wzField select{font-size:16px;min-height:44px;padding:6px 10px;border:1px solid #cfd6e2;border-radius:8px}.wzField input[type=color]{padding:2px;width:56px}
 .wzTwo{display:flex;gap:12px;flex-wrap:wrap}.wzTwo .wzField{flex:1;min-width:200px}.wzClassRow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;border:1px solid #e3e7ee;border-radius:10px;padding:4px 10px;margin:8px 0}.wzGrow{flex:1;min-width:180px}.wzNarrow{width:auto}.wzNarrow input:not([type=color]),.wzNarrow select{width:110px}
 .wzRemove{min-height:44px;min-width:44px;margin:10px 0;font-size:20px}.wzAdd{min-height:44px;margin-top:6px}.wzImport{display:flex;flex-direction:column;gap:10px}.wzImport button{min-height:48px;text-align:left;padding:8px 14px}.wzActions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}.wzActions button{min-height:44px;min-width:96px}
+.wzChoices{display:flex;flex-direction:column;gap:8px;margin:10px 0}.wzChoice{display:flex;gap:10px;align-items:flex-start;border:1px solid #d5dbe6;border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff}.wzChoice.on{border-color:#2d3b59;background:#f3f6fb}.wzChoice input{margin-top:4px;width:20px;height:20px}.wzChoice b{display:block}.wzChoice small{display:block;color:#5b6472;font-size:13px;margin-top:2px}.wzPreview,.btPreview{background:#f7f9fc;border:1px solid #e3e7ee;border-radius:10px;padding:6px 12px;margin-top:8px}.wzPreview p,.btPreview p{margin:6px 0}.bellEmptyHint{background:#fff8e6;border:1px solid #f0dca0;border-radius:8px;padding:8px 10px}.msStartChoices{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.msStartOption{flex:1;min-width:240px;border:1px solid #d5dbe6;border-radius:12px;padding:12px 14px;background:#fff}.msStartOption p{margin:6px 0 10px}
 .lessonPushDay{padding:1px 6px;font-size:10px;line-height:1.2;border-radius:6px;color:#4b5563}
 .lessonDayEvent{background:#fff8e6!important;vertical-align:middle}.lpEvtCell{width:100%;min-height:64px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px dashed #d9a400;border-radius:8px;background:transparent;cursor:pointer;font-size:14px;padding:8px}.lpEvtCell small{font-size:11px;color:#6b5a1f}
 .lpEvtWho{margin-top:12px;display:flex;flex-direction:column;gap:6px}.lpEvtRow{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 8px;border:1px solid #e3e7ee;border-radius:8px}.lpEvtRow input{width:22px;height:22px}.lpEvtRows{display:flex;flex-direction:column;gap:6px;margin-left:24px}
@@ -977,7 +978,8 @@ provider.setCustomParameters({prompt:"select_account"});
 
 const $=s=>document.querySelector(s);
 const uid=()=>crypto.randomUUID?.()||Math.random().toString(36).slice(2);
-const APP_VERSION="4.13.4";
+const APP_VERSION="4.15.0";
+// V4.15.0: Job 7, a new teacher's starter schedules. The welcome wizard has a "Schedules" step (7- or 8-period template, or blank); the Calendar's Bell Schedules section has "Use a template" and an empty-state hint; the Master Schedule page has a first-open "template or blank" card instead of an empty page. All of it is gated by !isLindsayDashboard(), so Lindsay's dashboard is unchanged.
 // V4.13.4: student calendar print keeps grid lines on gray weekend and empty cells (separate borders; 1px sheet padding so overflow:hidden cannot clip the last row).
 // V4.13.3: Settings switches for add-on modules (hide nav, pages, and in-page surfaces; saved data is kept).
 // V4.13.2: catch up lindsay-profile-split with main (trip forms, I.C.E. contacts, audit log, lesson-plan views).
@@ -1156,6 +1158,47 @@ function ensureBellSchedules(){
   if(!data.bellSchedules.some(s=>s.id==="regular")){
     data.bellSchedules.unshift(defaultBellSchedules().find(s=>s.id==="regular"));
   }
+}
+// V4.15.0: starter bell schedules for a NEW TEACHER's dashboard (never applied to Lindsay's). Times are generated from a few numbers so they are
+// plain, editable rows like any other bell schedule: a Regular day with lunch, a 2 Hour Delay (starts 2 hours late, same end) and a 2 Hour Early Dismissal.
+const TD_BELL_TEMPLATES={p7:{label:"7-period day",n:7,start:480,len:45,lunchAfter:4},p8:{label:"8-period day",n:8,start:470,len:42,lunchAfter:4}};
+function tdClock(min){const h24=Math.floor(min/60)%24,m=min%60;return (h24%12||12)+":"+String(m).padStart(2,"0")+" "+(h24>=12?"PM":"AM");}
+function tdBellDay(n,start,len,passing,lunch,lunchAfter,end){
+  const blocks=n+(lunch?1:0);
+  if(end!=null)len=Math.floor((end-start-(blocks-1)*passing-lunch)/n);
+  const periods=[];let t=start;
+  for(let i=1;i<=n;i++){
+    periods.push([wzOrdinal(i)+" Period",tdClock(t),tdClock(t+len)]);t+=len;
+    if(lunch&&i===lunchAfter){t+=passing;periods.push(["Lunch",tdClock(t),tdClock(t+lunch)]);t+=lunch;}
+    if(i<n)t+=passing;
+  }
+  if(end!=null&&periods.length){periods[periods.length-1][2]=tdClock(end);t=end;}   // the last period absorbs the leftover minutes so the day ends exactly on time
+  return {periods,end:t};
+}
+function tdBellTemplateSchedules(kind){
+  const T=TD_BELL_TEMPLATES[kind];if(!T)return null;
+  const reg=tdBellDay(T.n,T.start,T.len,4,30,T.lunchAfter);
+  return {
+    regular:{id:"regular",name:"Regular Bell Schedule",kind:"regular",periods:reg.periods},
+    delay2:{id:"delay2",name:"2 Hour Delay",kind:"alternate",periods:tdBellDay(T.n,T.start+120,0,4,30,T.lunchAfter,reg.end).periods},
+    early2:{id:"early2",name:"2 Hour Early Dismissal",kind:"alternate",periods:tdBellDay(T.n,T.start,0,4,0,0,reg.end-120).periods}
+  };
+}
+function bellTemplateRegularEmpty(){ensureBellSchedules();const r=data.bellSchedules.find(s=>s.id==="regular");return !r||!(r.periods||[]).length;}
+// opts: {regular,delay,early}. Fills/replaces Regular only when asked; never overwrites an existing alternate schedule with the same id.
+function applyBellTemplate(kind,opts){
+  const set=tdBellTemplateSchedules(kind);if(!set)return {added:[],skipped:[]};
+  ensureBellSchedules();const added=[],skipped=[];
+  if(opts.regular){const cur=data.bellSchedules.find(s=>s.id==="regular");if(cur)cur.periods=set.regular.periods;else data.bellSchedules.unshift(set.regular);added.push("Regular Bell Schedule");}
+  [["delay","delay2"],["early","early2"]].forEach(([flag,id])=>{if(!opts[flag])return;const s=set[id];
+    if(data.bellSchedules.some(x=>x.id===id))skipped.push(s.name);else{data.bellSchedules.push(s);added.push(s.name);}});
+  return {added,skipped};
+}
+function bellTemplateButtonHTML(){return isLindsayDashboard()?"":'<button type="button" style="margin-left:auto" onclick="window.openBellTemplateModal()">📋 Use a template</button>';}
+function bellEmptyHintHTML(){return (isLindsayDashboard()||!bellTemplateRegularEmpty())?"":'<p class="small bellEmptyHint">Your Regular Bell Schedule is empty. Tap <b>Use a template</b> to fill it in with a typical 7- or 8-period day (plus a 2 Hour Delay and a 2 Hour Early Dismissal), or tap <b>Edit</b> on the Regular Bell Schedule to type your own times.</p>';}
+function bellTemplatePreviewHTML(kind){
+  const set=tdBellTemplateSchedules(kind);if(!set)return "";
+  return '<div class="btPreview">'+[set.regular,set.delay2,set.early2].map(s=>'<p class="small"><b>'+esc(s.name)+':</b> '+s.periods.map(p=>esc(p[0].replace(" Period",""))+" "+esc(p[1])+"–"+esc(p[2])).join(" · ")+'</p>').join("")+'</div>';
 }
 const ACCOMMODATION_AI_ENDPOINT="https://teacher-dashboard-ai.tri8602.workers.dev";
 function ensureAccommodations(){
@@ -3155,6 +3198,7 @@ function masterSchedule(){
   let changed=ensureMasterSchedules();
   if(msAutoBuildCurrentYear())changed=true;
   if(changed)save();
+  if(!isLindsayDashboard()&&!msYearKeys().length)return msStartPageHTML();   // V4.15.0: a new teacher with no sheet yet gets the template-or-blank card
   const keys=msYearKeys(),yk=msCurrentYear(),course=msCurrentCourse(yk),y=msYear(yk),today=todayISO(),cur=msTodayYear();
   msSelSync(yk,course);
   // Roll-forward button: redo this year from last year, or (from spring on, or when
@@ -3186,6 +3230,35 @@ function masterSchedule(){
   <p class="small">No School, In Service and Early Dismiss days also come straight from your Calendar page — change those there and this page follows. Debate, Acad. League and the other colors are saved here once per date for the whole school, and a course can use its own color on a day when it differs.${b.source==="calendar"?` This year runs ${esc(msShortDate(b.start))} – ${esc(msShortDate(b.end))}, from your Calendar's first and last student days.`:""}</p>
   ${unsure?`<p class="small msUnsureNote"><i class="msUnsureMark"></i> ${unsure} ${unsure===1?"day is":"days are"} marked with a small orange corner to double-check (mostly handwriting on your sheets that was hard to read). Tap one to see why; saving it with “Flag as unsure” unticked clears the mark.</p>`:""}</section>`;
 }
+// V4.15.0: a new teacher's first Master Schedule. "classes" = this school year with one blank course per class (or one starter
+// course); "blank" = this school year with no courses. Only called for new-teacher dashboards.
+function msCreateStarterYear(kind){
+  const m=msStore(),yk=msTodayYear();
+  if(m.years[yk])return yk;
+  const w=msYearWindow(yk),s=data.calendarSettings||{},y={dayTypes:{},dayLabels:{},courses:[]};
+  if(s.firstStudentDay&&s.lastStudentDay&&s.firstStudentDay>=w.from&&s.lastStudentDay<=w.to&&s.firstStudentDay<=s.lastStudentDay){y.start=s.firstStudentDay;y.end=s.lastStudentDay;}
+  if(kind==="classes"){
+    const names=[...new Set((data.classes||[]).map(c=>String((c&&c.name)||"").trim()).filter(Boolean))];
+    (names.length?names:["My Course"]).forEach(n=>y.courses.push({id:"c_"+uid(),name:n,cells:{}}));
+  }
+  m.years[yk]=y;msView.year=yk;msView.month="";if(y.courses[0])msView.course=y.courses[0].id;
+  return yk;
+}
+function msStartPageHTML(){
+  const yk=msTodayYear(),names=[...new Set((data.classes||[]).map(c=>String((c&&c.name)||"").trim()).filter(Boolean))],s=data.calendarSettings||{};
+  const hasCal=!!(s.firstStudentDay&&s.lastStudentDay);
+  return '<header><div><h2>Master Schedule</h2><p>Your year at a glance: one column per month, one row per school day. Tap a day to edit it.</p></div></header>'+
+  '<section class="card msStartCard"><h3>🗒️ Set up your Master Schedule for '+esc(yk)+'</h3><p class="small">Choose how to start. You can rename, add and delete courses and edit every day afterwards.</p><div class="msStartChoices">'+
+  '<div class="msStartOption"><b>📋 Start from a template</b><p class="small">A sheet for '+esc(yk)+' with '+(names.length?'one course for each of your classes ('+names.map(esc).join(", ")+')':'one starter course you can rename')+'. Every day starts blank.</p><button type="button" class="primary" id="msStartTemplate" onclick="window.msStartYear(\'classes\')">Use the template</button></div>'+
+  '<div class="msStartOption"><b>⬜ Start blank</b><p class="small">A blank sheet for '+esc(yk)+' with no courses. You add your own with “＋ Course”.</p><button type="button" id="msStartBlank" onclick="window.msStartYear(\'blank\')">Start blank</button></div></div>'+
+  (hasCal?'':'<p class="small">Tip: set your first and last student day on the Calendar page and the sheet will follow them. Until then it runs September 1 to May 31.</p>')+'</section>';
+}
+window.msStartYear=kind=>{
+  if(isLindsayDashboard())return;
+  const yk=msCreateStarterYear(kind==="classes"?"classes":"blank");
+  toast=kind==="classes"?"Your "+yk+" Master Schedule is ready. Tap any day to add a lesson.":"A blank "+yk+" Master Schedule is ready. Add your courses with “＋ Course”.";
+  save();render();
+};
 window.msSetYear=v=>{msView.year=v;msView.month="";msSel.clear();render();};
 window.msSetCourse=id=>{msView.course=id;localStorage.teacherDashboardMsCourse=id;msSel.clear();render();};
 window.msShiftMonth=n=>{const months=msMonths(msCurrentYear()),i=Math.max(0,months.indexOf(msView.month));msView.month=months[Math.min(months.length-1,Math.max(0,i+n))];render();};
@@ -5331,7 +5404,7 @@ function calendar(){
   <section class="card calendarSettings"><div><label>🎒 First Student Day<br><input type="date" value="${esc(firstStudent)}" onchange="window.setCalendarBoundary('firstStudentDay',this.value)"></label></div><div><label>🏁 Last Student Day<br><input type="date" value="${esc(lastStudent)}" onchange="window.setCalendarBoundary('lastStudentDay',this.value)"></label></div><div class="calendarCount"><b>${countedDaysTotal()}</b><span>counted days</span></div></section>${upcomingHTML}
   <section class="card"><div class="calHead"><button onclick="window.changeMonth(-1)">◀</button><h3>${monthLabel}</h3><button onclick="window.changeMonth(1)">▶</button></div><div class="weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div class="calendarGrid">${cells}</div></section>
   <section class="card small"><b>Legend:</b> <span style="display:inline-block;width:10px;height:10px;border-left:4px solid ${calendarColors().instructional};background:${hexToRgba(calendarColors().instructional,.11)}"></span> Instructional &nbsp; <span style="display:inline-block;width:10px;height:10px;border-left:4px solid ${calendarColors().inservice};background:${hexToRgba(calendarColors().inservice,.11)}"></span> In-Service &nbsp; <span style="display:inline-block;width:10px;height:10px;border-left:4px solid ${calendarColors().noschool};background:${hexToRgba(calendarColors().noschool,.11)}"></span> No School &nbsp; <span style="display:inline-block;width:10px;height:10px;border-left:4px solid ${calendarColors().earlydismissal};background:${hexToRgba(calendarColors().earlydismissal,.11)}"></span> Early Dismissal &nbsp; <span class="markerCard" style="color:${calendarColors().nineWeeks}">Q-Beg</span> Beginning Nine Weeks &nbsp; <span class="markerCard" style="color:${calendarColors().endNineWeeks}">Q-End</span> End Nine Weeks &nbsp; <span class="markerCard" style="color:${calendarColors().trimester}">T-Beg</span> Beginning Trimester &nbsp; <span class="markerCard" style="color:${calendarColors().endTrimester}">T-End</span> End Trimester &nbsp; <span class="markerCard" style="color:${calendarColors().semester}">S-Beg</span> Beginning Semester &nbsp; <span class="markerCard" style="color:${calendarColors().endSemester}">S-End</span> End Semester &nbsp; 🎒 First Student Day &nbsp; 🏁 Last Student Day</section>
-  ${moduleOn("bellSchedules")?`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">🕐 Bell Schedules</h3><p class="small" style="margin:6px 0 0">Regular is the default for instructional days. Choose a different schedule only when that day is an exception.</p></div><button class="primary" onclick="window.openBellScheduleModal()">＋ Add Custom Schedule</button></div><div class="bellScheduleList">${bellSchedulesList()}</div></section>`:""}`;
+  ${moduleOn("bellSchedules")?`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">🕐 Bell Schedules</h3><p class="small" style="margin:6px 0 0">Regular is the default for instructional days. Choose a different schedule only when that day is an exception.</p></div>${bellTemplateButtonHTML()}<button class="primary" onclick="window.openBellScheduleModal()">＋ Add Custom Schedule</button></div>${bellEmptyHintHTML()}<div class="bellScheduleList">${bellSchedulesList()}</div></section>`:""}`;
 }
 function bellSchedulesList(){
   ensureBellSchedules();
@@ -5375,6 +5448,28 @@ window.deleteBellSchedule=id=>{
   Object.values(data.calendarOverrides||{}).forEach(o=>{if(o.schedule===id)o.schedule="regular"});
   save();render();
 }
+
+window.openBellTemplateModal=()=>{
+  document.querySelector("#bellTemplateModal")?.remove();
+  const empty=bellTemplateRegularEmpty();
+  document.body.insertAdjacentHTML("beforeend",'<div id="bellTemplateModal" class="modalbg"><div class="modal"><h3>📋 Bell schedule template</h3><p class="small">Pick a typical school day to start from. Every time stays editable: tap <b>Edit</b> on any schedule afterwards.</p>'+
+    '<label>School day<br><select id="btKind" onchange="window.btRefresh()">'+Object.entries(TD_BELL_TEMPLATES).map(([k,t])=>'<option value="'+k+'">'+esc(t.label)+'</option>').join("")+'</select></label>'+
+    '<p style="margin:10px 0 2px"><label class="inlineCheck"><input id="btRegular" type="checkbox" '+(empty?"checked":"")+'> '+(empty?"Fill in":"Replace the times in")+' my Regular Bell Schedule</label></p>'+
+    '<p style="margin:2px 0"><label class="inlineCheck"><input id="btDelay" type="checkbox" checked> Add a <b>2 Hour Delay</b> schedule</label></p>'+
+    '<p style="margin:2px 0"><label class="inlineCheck"><input id="btEarly" type="checkbox" checked> Add a <b>2 Hour Early Dismissal</b> schedule</label></p>'+
+    '<div id="btPreviewHost"></div><div class="modalActions" style="margin-top:14px"><button type="button" onclick="document.querySelector(\'#bellTemplateModal\')?.remove()">Cancel</button><button type="button" class="primary" id="btApply" onclick="window.btApply()">Add to my schedules</button></div></div></div>');
+  window.btRefresh();
+};
+window.btRefresh=()=>{const h=document.getElementById("btPreviewHost");if(h)h.innerHTML=bellTemplatePreviewHTML(document.getElementById("btKind")?.value);};
+window.btApply=()=>{
+  const kind=document.getElementById("btKind")?.value,o={regular:!!document.getElementById("btRegular")?.checked,delay:!!document.getElementById("btDelay")?.checked,early:!!document.getElementById("btEarly")?.checked};
+  if(!o.regular&&!o.delay&&!o.early){alert("Tick at least one thing to add.");return;}
+  if(o.regular&&!bellTemplateRegularEmpty()&&!confirm("Replace the times in your Regular Bell Schedule with this template?"))return;
+  const r=applyBellTemplate(kind,o);
+  document.querySelector("#bellTemplateModal")?.remove();
+  toast=(r.added.length?"Added: "+r.added.join(", ")+". ":"")+(r.skipped.length?r.skipped.join(", ")+" already existed, so it was left as it is. ":"")+"Tap Edit on any schedule to change the times.";
+  save();render();
+};
 
 window.changeMonth=n=>{
   const [y,m]=(data.calendarViewDate||localDateKey().slice(0,7)).split("-").map(Number);
@@ -5877,12 +5972,13 @@ const WZ_COLORS=["#2f6fd6","#d6336c","#2f9e44","#e8590c","#7b3fa6","#0f7c86","#b
 function wzOrdinal(n){n=Number(n);const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
 function wzTime12(v){const m=String(v||"").match(/^(\d{1,2}):(\d{2})/);if(!m)return "";let h=Number(m[1]);const ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${m[2]} ${ap}`;}
 function wzCode(name){return String(name||"").replace(/\(.*?\)/g," ").split(/[^A-Za-z0-9&]+/).filter(w=>w&&!/^(to|the|of|and|&|intro)$/i.test(w)).map(w=>w[0].toUpperCase()).join("").slice(0,4);}
-function wzDraft(){const tp=teacherProfile(),cal=data.calendarSettings||{};return window.wzDraftState=window.wzDraftState||{step:1,name:tp.name||"",displayName:tp.displayName||"",title:tp.title||"",school:tp.school||"",first:cal.firstStudentDay||"",last:cal.lastStudentDay||"",classes:[{name:"",period:"1",start:"",end:"",code:"",color:WZ_COLORS[0]}]};}
+function wzDraft(){const tp=teacherProfile(),cal=data.calendarSettings||{};return window.wzDraftState=window.wzDraftState||{step:1,name:tp.name||"",displayName:tp.displayName||"",title:tp.title||"",school:tp.school||"",first:cal.firstStudentDay||"",last:cal.lastStudentDay||"",classes:[{name:"",period:"1",start:"",end:"",code:"",color:WZ_COLORS[0]}],sched:(!bellTemplateRegularEmpty()||msYearKeys().length)?"keep":"p7"};}
 function wzReadForm(){const d=wzDraft(),v=id=>document.getElementById(id)?.value??null;
   [["wzName","name"],["wzDisplay","displayName"],["wzTitle","title"],["wzSchool","school"],["wzFirst","first"],["wzLast","last"]].forEach(([id,k])=>{const x=v(id);if(x!==null)d[k]=x.trim();});
+  {const sr=document.querySelector('#welcomeWizard input[name="wzSched"]:checked');if(sr)d.sched=sr.value;}
   const rows=[...document.querySelectorAll("#welcomeWizard .wzClassRow")];if(rows.length)d.classes=rows.map(r=>({name:r.querySelector(".wzCName").value.trim(),period:r.querySelector(".wzCPeriod").value,start:r.querySelector(".wzCStart").value,end:r.querySelector(".wzCEnd").value,code:r.querySelector(".wzCCode").value.trim(),color:r.querySelector(".wzCColor").value}));return d;}
 function wzStepHTML(d){
-  const dots=["You","School year","Classes","Import"].map((t,i)=>`<span class="wzDot${d.step===i+1?" on":""}${d.step>i+1?" done":""}">${i+1}. ${t}</span>`).join("");
+  const dots=["You","School year","Classes","Schedules","Import"].map((t,i)=>`<span class="wzDot${d.step===i+1?" on":""}${d.step>i+1?" done":""}">${i+1}. ${t}</span>`).join("");
   let b="";
   if(d.step===1)b=`<h4>Welcome to Teacher Dashboard</h4><p class="small">A few quick questions to set up your dashboard. You can change all of this later in Settings.</p>
     <label class="wzField">Your name<input id="wzName" value="${esc(d.name)}" placeholder="e.g., Jordan Lee" autocomplete="name"></label>
@@ -5899,21 +5995,34 @@ function wzStepHTML(d){
       <label class="wzField wzNarrow">Color<input class="wzCColor" type="color" value="${esc(c.color)}"></label>
       <button type="button" class="wzRemove" aria-label="Remove class" onclick="window.wzRemoveClass(${i})">×</button></div>`).join("")}</div>
     <button type="button" class="wzAdd" onclick="window.wzAddClass()">＋ Add a class</button>`;
+  else if(d.step===4){
+    if(d.sched==="keep")b='<h4>Bell schedules &amp; Master Schedule</h4><p class="small">You already have schedules set up, so they stay exactly as they are. Change them any time: Bell Schedules are on the Calendar page, and the Master Schedule has its own page.</p>';
+    else{
+      const t=TD_BELL_TEMPLATES[d.sched],timed=d.classes.some(c=>c.name&&c.start&&c.end);
+      const opt=(v,title,desc)=>'<label class="wzChoice'+(d.sched===v?" on":"")+'"><input type="radio" name="wzSched" value="'+v+'" '+(d.sched===v?"checked":"")+' onchange="window.wzSchedPick(this.value)"><span><b>'+title+'</b><small>'+desc+'</small></span></label>';
+      b='<h4>Bell schedules &amp; Master Schedule</h4><p class="small">Start from a template you can edit, or start blank and build your own. Either way you can change all of it later.</p><div class="wzChoices">'+
+        opt("p7","📋 Template: 7-period day","A Regular day with lunch, a 2 Hour Delay and a 2 Hour Early Dismissal, plus a Master Schedule for this school year with one course for each of your classes.")+
+        opt("p8","📋 Template: 8-period day","The same, with eight periods.")+
+        opt("blank","⬜ Start blank","An empty Regular Bell Schedule"+(timed?" (built from the class times you typed)":"")+" and no Master Schedule yet. You will be offered a template or a blank sheet the first time you open it.")+'</div>'+
+        (t?'<div class="wzPreview">'+bellTemplatePreviewHTML(d.sched)+(timed?'<p class="small"><b>Heads up:</b> you typed class times. A template replaces them with its own times (you can edit them afterwards). Choose “Start blank” to keep the times you typed.</p>':"")+'</div>':"");
+    }
+  }
   else b=`<h4>Bring in what you have <span class="small">(optional)</span></h4><p class="small">You can start with an empty dashboard and add students later.</p>
     <div class="wzImport"><button type="button" onclick="document.getElementById('wzImportFile').click()">📂 Import a Teacher Dashboard backup</button><input id="wzImportFile" type="file" accept=".json,application/json" style="display:none" onchange="document.querySelector('#welcomeWizard')?.remove();window.importData(this)"><button type="button" onclick="window.finishWelcomeWizard(true)">🏫 Finish, then import a district calendar, bell schedule or Google Classroom rosters</button></div>
     <p class="small">${d.classes.filter(c=>c.name).length} class${d.classes.filter(c=>c.name).length===1?"":"es"} ready · ${esc(d.school||"No school yet")} · ${d.first&&d.last?esc(d.first+" to "+d.last):"School year not set"}</p>`;
   return `<div class="wzSteps">${dots}</div><div class="wzBody">${b}</div>`;}
 window.wzCode=wzCode;
+window.wzSchedPick=v=>{const d=wzReadForm();d.sched=v;window.wzRender();};
 window.openWelcomeWizard=()=>{document.querySelector('#welcomeWizard')?.remove();const d=wzDraft();
   document.body.insertAdjacentHTML('beforeend',`<div id="welcomeWizard" class="modalbg"><div class="modal welcomeWizardModal"><div id="wzContent"></div><div class="wzActions"><button type="button" id="wzBack" onclick="window.wzGo(-1)">← Back</button><button type="button" class="setupSkipButton" onclick="window.wzSkip()">Skip for now</button><button type="button" class="primary" id="wzNext" onclick="window.wzGo(1)">Next →</button></div></div></div>`);window.wzRender();};
-window.wzRender=()=>{const d=wzDraft(),h=document.getElementById('wzContent');if(!h)return;h.innerHTML=wzStepHTML(d);document.getElementById('wzBack').disabled=d.step===1;document.getElementById('wzNext').textContent=d.step===4?'Finish':'Next →';};
+window.wzRender=()=>{const d=wzDraft(),h=document.getElementById('wzContent');if(!h)return;h.innerHTML=wzStepHTML(d);document.getElementById('wzBack').disabled=d.step===1;document.getElementById('wzNext').textContent=d.step===5?'Finish':'Next →';};
 window.wzAddClass=()=>{const d=wzReadForm();const last=d.classes[d.classes.length-1];d.classes.push({name:"",period:String(Math.min(12,(Number(last?.period)||0)+1)),start:"",end:"",code:"",color:WZ_COLORS[d.classes.length%WZ_COLORS.length]});window.wzRender();};
 window.wzRemoveClass=i=>{const d=wzReadForm();d.classes.splice(i,1);if(!d.classes.length)d.classes.push({name:"",period:"1",start:"",end:"",code:"",color:WZ_COLORS[0]});window.wzRender();};
 window.wzGo=dir=>{const d=wzReadForm();
   if(dir>0&&d.step===1&&!d.name){alert('Please type your name.');return;}
   if(dir>0&&d.step===2&&d.first&&d.last&&d.first>d.last){alert('The last student day is before the first one.');return;}
-  if(dir>0&&d.step===4){window.finishWelcomeWizard(false);return;}
-  d.step=Math.max(1,Math.min(4,d.step+dir));window.wzRender();};
+  if(dir>0&&d.step===5){window.finishWelcomeWizard(false);return;}
+  d.step=Math.max(1,Math.min(5,d.step+dir));window.wzRender();};
 window.wzSkip=()=>{wzReadForm();data.setupSkipped=true;save();document.querySelector('#welcomeWizard')?.remove();toast="Setup skipped. You can start it any time from Settings.";render();};
 window.finishWelcomeWizard=openSchoolSetup=>{const d=wzReadForm();
   data.profile="teacher";data.teacherProfile={name:d.name,displayName:d.displayName||d.name,title:d.title,school:d.school};
@@ -5924,6 +6033,8 @@ window.finishWelcomeWizard=openSchoolSetup=>{const d=wzReadForm();
     data.lessonPlanRowCal["class:"+id]={code,color:c.color};made.push({p,start:c.start,end:c.end});});
   const reg=(data.bellSchedules||[]).find(x=>x.id==="regular");
   if(reg&&!(reg.periods||[]).length){const timed=made.filter(m=>m.start&&m.end).sort((a,b)=>a.start<b.start?-1:1);const seen=new Set();reg.periods=timed.filter(m=>!seen.has(m.p)&&seen.add(m.p)).map(m=>[`${wzOrdinal(m.p)} Period`,wzTime12(m.start),wzTime12(m.end)]);}
+  // V4.15.0: starter schedules. A template replaces Regular and adds the delay / early dismissal schedules, and builds this year's Master Schedule from the classes above.
+  if(TD_BELL_TEMPLATES[d.sched]){applyBellTemplate(d.sched,{regular:true,delay:true,early:true});msCreateStarterYear("classes");}
   ensureClassFields();data.setupComplete=true;window.wzDraftState=null;save();document.querySelector('#welcomeWizard')?.remove();
   toast=`Welcome${d.name?", "+d.name.split(/\s+/)[0]:""}! Your dashboard is ready.`;render();if(openSchoolSetup)setTimeout(()=>window.openSetupWizard(),100);};
 window.openSetupWizard=()=>{
